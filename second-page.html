@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://api.fontshare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com; script-src 'self' 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com https://api.fontshare.com data:; img-src 'self' data: https://api.qrserver.com; connect-src 'self' https://is.gd https://api.qrserver.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'">
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<title>CipherLab — Cryptography Playground</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Clash+Display:wght@400;600;700&family=Cabinet+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=clash-display@400,600,700&f[]=cabinet-grotesk@400,500,700,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e17;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e3a5f;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --mono: 'JetBrains Mono', 'Courier New', monospace;
+    --sans: 'Cabinet Grotesk', 'Segoe UI', sans-serif;
+    --display: 'Clash Display', 'Cabinet Grotesk', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.04) 1px, transparent 1px);
+    background-size: 50px 50px;
+    animation: gridDrift 20s linear infinite;
+  }
+  @keyframes gridDrift {
+    from { background-position: 0 0; }
+    to { background-position: 50px 50px; }
+  }
+
+  .orb {
+    position: fixed; border-radius: 50%;
+    filter: blur(80px); pointer-events: none; z-index: 0;
+  }
+  .orb-1 { width: 400px; height: 400px; background: rgba(124,58,237,0.12); top: -100px; left: -100px; }
+  .orb-2 { width: 300px; height: 300px; background: rgba(0,212,255,0.08); bottom: 100px; right: -50px; }
+  .orb-3 { width: 200px; height: 200px; background: rgba(16,185,129,0.07); top: 50%; left: 50%; }
+
+  .container { max-width: 1000px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 0; border-bottom: 1px solid rgba(30,58,95,0.6);
+    position: sticky; top: 0; background: rgba(10,14,23,0.85);
+    backdrop-filter: blur(12px); z-index: 100;
+  }
+  .nav-logo {
+    font-size: 20px; font-weight: 800; letter-spacing: -0.5px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .nav-toggle {
+    display: none;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .nav-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  .nav-links { display: flex; gap: 8px; }
+  .nav-link {
+    padding: 7px 16px; border-radius: 8px; font-family: var(--mono);
+    font-size: 12px; text-decoration: none; color: var(--muted);
+    border: 1px solid transparent; transition: all 0.2s;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-link:hover { color: var(--text); border-color: var(--border); }
+  .nav-link.cta {
+    background: var(--accent2); color: #fff; border-color: var(--accent2);
+  }
+  .nav-link.cta:hover { background: #6d28d9; }
+
+  .hero {
+    padding: 90px 0 60px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center;
+  }
+  .hero-eyebrow {
+    font-family: var(--mono); font-size: 11px; color: var(--accent);
+    letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .hero-eyebrow::before {
+    content: ''; width: 24px; height: 1px; background: var(--accent);
+  }
+  h1, h2, .section-title, .cta-title, .cipher-name, .step-title2 {
+    font-family: var(--display);
+    letter-spacing: -0.02em;
+  }
+  h1 { margin-bottom: 20px; }
+  h1 .line-1 { display: block; color: var(--text); }
+  h1 .line-2 {
+    display: block;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .hero-desc {
+    color: var(--muted); font-size: 15px; line-height: 1.7; margin-bottom: 32px;
+    max-width: 420px;
+  }
+  .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn-hero {
+    padding: 13px 28px; border-radius: 10px; font-family: var(--mono);
+    font-size: 13px; font-weight: 600; text-decoration: none;
+    border: none; cursor: pointer; transition: all 0.2s; display: inline-block;
+  }
+  .btn-hero.primary {
+    background: var(--accent2); color: #fff;
+    box-shadow: 0 0 30px rgba(124,58,237,0.3);
+  }
+  .btn-hero.primary:hover { background: #6d28d9; transform: translateY(-2px); box-shadow: 0 0 40px rgba(124,58,237,0.5); }
+  .btn-hero.secondary {
+    background: transparent; color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-hero.secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .hero-visual {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 0 60px rgba(0,0,0,0.5);
+  }
+  .terminal-bar {
+    background: var(--surface2); padding: 10px 16px;
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .dot-r { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; }
+  .dot-y { width: 10px; height: 10px; border-radius: 50%; background: #f59e0b; }
+  .dot-g { width: 10px; height: 10px; border-radius: 50%; background: #10b981; }
+  .terminal-title { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-left: 8px; }
+  .terminal-body { padding: 20px; font-family: var(--mono); font-size: 12px; line-height: 1.8; min-height: 220px; }
+  .t-line { opacity: 0; animation: typeIn 0.3s forwards; }
+  .t-label { color: var(--muted); }
+  .t-val { color: var(--accent3); }
+  .t-key { color: var(--accent2); }
+  .t-hash { color: var(--accent); font-size: 10px; word-break: break-all; }
+  .t-cursor { display: inline-block; width: 8px; height: 14px; background: var(--accent); animation: blink 1s infinite; vertical-align: middle; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+  @keyframes typeIn { from{opacity:0;transform:translateX(-4px)} to{opacity:1;transform:translateX(0)} }
+
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 1px; background: var(--border);
+    border: 1px solid var(--border); border-radius: 12px;
+    overflow: hidden; margin: 0 0 70px;
+  }
+  .stat { background: var(--surface); padding: 22px 20px; text-align: center; }
+  .stat-num { font-size: 28px; font-weight: 800; color: var(--accent); display: block; }
+  .stat-label { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 4px; display: block; }
+
+  .section-label {
+    font-family: var(--mono); font-size: 10px; color: var(--accent2);
+    letter-spacing: 0.15em; text-transform: uppercase;
+    margin-bottom: 8px; display: flex; align-items: center; gap: 10px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .section-title { font-size: 32px; font-weight: 800; letter-spacing: -1px; margin-bottom: 12px; }
+  .section-desc { color: var(--muted); font-size: 14px; line-height: 1.7; margin-bottom: 40px; max-width: 500px; }
+
+  .cipher-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;
+    margin-bottom: 70px;
+  }
+  .cipher-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px;
+    cursor: pointer; transition: all 0.25s;
+    position: relative; overflow: hidden;
+    text-decoration: none; display: block;
+  }
+  .cipher-card::before {
+    content: ''; position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+    opacity: 0; transition: opacity 0.25s;
+  }
+  .cipher-card:hover { border-color: var(--border); transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,0.4); }
+  .cipher-card:hover::before { opacity: 1; }
+  .card-caesar::before { background: linear-gradient(90deg, var(--warn), transparent); }
+  .card-vig::before    { background: linear-gradient(90deg, var(--accent3), transparent); }
+  .card-rsa::before    { background: linear-gradient(90deg, var(--accent2), transparent); }
+  .card-sha::before    { background: linear-gradient(90deg, var(--accent), transparent); }
+
+  .cipher-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 16px; font-weight: 700;
+    margin-bottom: 16px;
+  }
+  .icon-caesar { background: rgba(245,158,11,0.15); color: var(--warn); }
+  .icon-vig    { background: rgba(16,185,129,0.15); color: var(--accent3); }
+  .icon-rsa    { background: rgba(124,58,237,0.15); color: var(--accent2); }
+  .icon-sha    { background: rgba(0,212,255,0.15); color: var(--accent); }
+
+  .cipher-name { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .cipher-type { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px; }
+  .cipher-desc { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
+  .cipher-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag {
+    padding: 3px 8px; border-radius: 4px;
+    font-family: var(--mono); font-size: 10px;
+    background: var(--surface2); color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .how-section { margin-bottom: 70px; }
+  .steps-flow {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;
+    position: relative; margin-top: 20px;
+  }
+  .steps-flow::before {
+    content: ''; position: absolute;
+    top: 28px; left: 16%; right: 16%;
+    height: 1px; background: linear-gradient(90deg, var(--accent2), var(--accent));
+    z-index: 0;
+  }
+  .step-item { text-align: center; padding: 0 20px; position: relative; z-index: 1; }
+  .step-num {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--surface); border: 2px solid var(--accent2);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--accent2);
+    margin: 0 auto 16px;
+  }
+  .step-item:nth-child(2) .step-num { border-color: var(--accent); color: var(--accent); }
+  .step-item:nth-child(3) .step-num { border-color: var(--accent3); color: var(--accent3); }
+  .step-title2 { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+  .step-desc { font-size: 12px; color: var(--muted); line-height: 1.6; font-family: var(--mono); }
+
+  .tech-section { margin-bottom: 70px; }
+  .tech-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .tech-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px;
+  }
+  .tech-card-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .tech-card-desc { font-family: var(--mono); font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+  /* URL Shortener block (embedded in dashboard) */
+  .shortener-section { margin-bottom: 70px; }
+  .shortener-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+  }
+  .shortener-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .shortener-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    font-family: var(--mono);
+    outline: none;
+    transition: border-color .2s;
+  }
+  .shortener-input:focus { border-color: var(--accent); }
+  .shortener-btn {
+    padding: 12px 18px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: var(--accent2);
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all .2s;
+    min-height: 42px;
+  }
+  .shortener-btn:hover { background: #6d28d9; transform: translateY(-1px); }
+  .shortener-loader {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    margin-bottom: 10px;
+  }
+  .shortener-spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(0,212,255,0.2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .shortener-error {
+    display: none;
+    color: var(--danger);
+    font-family: var(--mono);
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+  .shortener-output {
+    display: none;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .shortener-output-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .shortener-output-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .08em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .shortener-copy {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .shortener-copy:hover { color: var(--accent); border-color: var(--accent); }
+  .shortener-link {
+    color: var(--accent3);
+    font-family: var(--mono);
+    font-size: 14px;
+    text-decoration: none;
+    word-break: break-all;
+    cursor: copy;
+  }
+  .shortener-qr {
+    margin-top: 10px;
+    display: none;
+  }
+  .shortener-qr img {
+    width: 150px;
+    height: 150px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    padding: 6px;
+  }
+
+  .cta-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px; padding: 60px 40px;
+    text-align: center; margin-bottom: 60px;
+    position: relative; overflow: hidden;
+  }
+  .cta-section::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(124,58,237,0.15), transparent 60%);
+  }
+  .cta-title { font-size: 36px; font-weight: 800; letter-spacing: -1px; margin-bottom: 12px; position: relative; }
+  .cta-desc { color: var(--muted); font-size: 14px; margin-bottom: 28px; position: relative; }
+
+  footer {
+    border-top: 1px solid var(--border); padding: 28px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+
+  .fade-up {
+    opacity: 0; transform: translateY(20px);
+    animation: fadeUp 0.6s ease forwards;
+  }
+  @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+  .delay-1 { animation-delay: 0.1s; }
+  .delay-2 { animation-delay: 0.2s; }
+  .delay-3 { animation-delay: 0.3s; }
+
+  @media (max-width: 920px) {
+    .container { padding: 0 14px; }
+    .hero { gap: 28px; }
+    .hero-visual { max-width: 100%; }
+    .cta-section { padding: 38px 22px; }
+  }
+
+  @media (max-width: 700px) {
+    .container { padding: 0 12px; }
+    nav {
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 0;
+    }
+    .nav-toggle {
+      display: inline-flex;
+      margin-left: auto;
+      min-height: 38px;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav-links {
+      width: 100%;
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-top: 6px;
+    }
+    .nav-links.open {
+      display: grid;
+    }
+    .nav-link { width: 100%; }
+    .hero { grid-template-columns: 1fr; gap: 32px; padding: 50px 0 40px; }
+    h1 { font-size: 36px; }
+    .hero-btns {
+      display: grid;
+      grid-template-columns: 1fr;
+      width: 100%;
+    }
+    .hero-btns .btn-hero { width: 100%; text-align: center; }
+    .cipher-grid { grid-template-columns: 1fr; }
+    .stats-bar { grid-template-columns: repeat(2,1fr); }
+    .steps-flow { grid-template-columns: 1fr; gap: 24px; }
+    .steps-flow::before { display: none; }
+    .tech-grid { grid-template-columns: 1fr 1fr; }
+    .shortener-row { grid-template-columns: 1fr; }
+    .shortener-card { padding: 14px; }
+    .shortener-output-top {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .shortener-copy,
+    .shortener-btn { width: 100%; }
+    .shortener-qr img {
+      width: 120px;
+      height: 120px;
+    }
+    .cta-section { padding: 28px 16px; }
+    .cta-title { font-size: 30px; }
+    footer { flex-direction: column; gap: 8px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<div style="position:sticky;top:0;z-index:100;background:rgba(10,14,23,0.85);backdrop-filter:blur(12px);border-bottom:1px solid rgba(30,58,95,0.6)">
+  <div class="container">
+    <nav style="position:static;background:transparent;backdrop-filter:none;border:none">
+      <div class="nav-logo">CipherLab Dashboard</div>
+      <button id="dash-nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="dash-nav-links">☰ Menu</button>
+      <div id="dash-nav-links" class="nav-links">
+        <a href="#ciphers" class="nav-link">Details</a>
+        <a href="#how" class="nav-link">How It Works</a>
+        <a href="#shortener" class="nav-link">Shortener</a>
+        <a href="cipherlab.html" class="nav-link cta">Input Page (2nd) →</a>
+      </div>
+    </nav>
+  </div>
+</div>
+
+<div class="container">
+  <section class="hero">
+    <div class="fade-up">
+      <div class="hero-eyebrow">Dashboard / Information</div>
+      <h1>
+        <span class="line-1">CipherLab</span>
+        <span class="line-2">Dashboard</span>
+        <span class="line-1">Details First.</span>
+      </h1>
+      <p class="hero-desc">
+        This is the main dashboard page with information details. The input page is the second option.
+      </p>
+      <div class="hero-btns">
+        <a href="cipherlab.html" class="btn-hero primary">Open Input Page (Second) →</a>
+        <a href="#ciphers" class="btn-hero secondary">Explore Details</a>
+      </div>
+    </div>
+
+    <div class="hero-visual fade-up delay-3">
+      <div class="terminal-bar">
+        <div class="dot-r"></div><div class="dot-y"></div><div class="dot-g"></div>
+        <span class="terminal-title">cipherlab — dashboard preview</span>
+      </div>
+      <div class="terminal-body" id="terminal"></div>
+    </div>
+  </section>
+
+  <div class="stats-bar fade-up delay-2">
+    <div class="stat"><span class="stat-num">4</span><span class="stat-label">Algorithms</span></div>
+    <div class="stat"><span class="stat-num">2</span><span class="stat-label">Pages</span></div>
+    <div class="stat"><span class="stat-num">256</span><span class="stat-label">Bit SHA Hash</span></div>
+    <div class="stat"><span class="stat-num">1</span><span class="stat-label">Input Page (2nd)</span></div>
+  </div>
+
+  <section id="ciphers">
+    <div class="section-label">Algorithms</div>
+    <h2 class="section-title">Four ciphers. One lab.</h2>
+    <p class="section-desc">From ancient substitution ciphers to modern asymmetric encryption — every algorithm visualized step by step.</p>
+
+    <div class="cipher-grid">
+      <a href="cipherlab.html" class="cipher-card card-caesar">
+        <div class="cipher-icon icon-caesar">Cₐ</div>
+        <div class="cipher-name">Caesar Cipher</div>
+        <div class="cipher-type">Classical · Substitution</div>
+        <div class="cipher-desc">The oldest known cipher — shifts each letter by a fixed key. Encrypt, decrypt, or brute-force all 25 shifts instantly.</div>
+        <div class="cipher-tags">
+          <span class="tag">shift key</span>
+          <span class="tag">brute force</span>
+          <span class="tag">step-by-step</span>
+        </div>
+      </a>
+
+      <a href="cipherlab.html" class="cipher-card card-vig">
+        <div class="cipher-icon icon-vig">Vᵢ</div>
+        <div class="cipher-name">Vigenère Cipher</div>
+        <div class="cipher-type">Classical · Polyalphabetic</div>
+        <div class="cipher-desc">Unbreakable for centuries — uses a keyword to apply different shifts to each character. See every key-character mapping live.</div>
+        <div class="cipher-tags">
+          <span class="tag">keyword</span>
+          <span class="tag">polyalphabetic</span>
+          <span class="tag">key mapping</span>
+        </div>
+      </a>
+
+      <a href="cipherlab.html" class="cipher-card card-rsa">
+        <div class="cipher-icon icon-rsa">Rₛ</div>
+        <div class="cipher-name">RSA Encryption</div>
+        <div class="cipher-type">Modern · Asymmetric</div>
+        <div class="cipher-desc">The backbone of internet security. Generates real public/private key pairs and encrypts your message using modular exponentiation.</div>
+        <div class="cipher-tags">
+          <span class="tag">public key</span>
+          <span class="tag">private key</span>
+          <span class="tag">modular math</span>
+        </div>
+      </a>
+
+      <a href="cipherlab.html" class="cipher-card card-sha">
+        <div class="cipher-icon icon-sha">Sₕ</div>
+        <div class="cipher-name">SHA-256 Hash</div>
+        <div class="cipher-type">Modern · One-way</div>
+        <div class="cipher-desc">Deterministic, irreversible, and avalanche-prone. Hash any input and watch the avalanche effect — change 1 character, flip ~50% of bits.</div>
+        <div class="cipher-tags">
+          <span class="tag">one-way</span>
+          <span class="tag">avalanche effect</span>
+          <span class="tag">byte grid</span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <section class="how-section" id="how">
+    <div class="section-label">How It Works</div>
+    <h2 class="section-title">Learn by doing.</h2>
+    <p class="section-desc">No textbooks. No formulas without context. Every cipher shows you the math as it runs.</p>
+
+    <div class="steps-flow">
+      <div class="step-item fade-up delay-1">
+        <div class="step-num">01</div>
+        <div class="step-title2">Read dashboard details</div>
+        <div class="step-desc">Understand cipher concepts and flow from this main dashboard.</div>
+      </div>
+      <div class="step-item fade-up delay-2">
+        <div class="step-num">02</div>
+        <div class="step-title2">Open input page</div>
+        <div class="step-desc">Go to the second page to enter text and run algorithms.</div>
+      </div>
+      <div class="step-item fade-up delay-3">
+        <div class="step-num">03</div>
+        <div class="step-title2">Compare & explore</div>
+        <div class="step-desc">Run all 4 algorithms on the same text and compare outputs side by side.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="shortener-section" id="shortener">
+    <div class="section-label">Tool</div>
+    <h2 class="section-title">URL Shortener (inside dashboard)</h2>
+    <p class="section-desc">Paste a long link, generate an is.gd short URL, copy instantly, and scan with QR.</p>
+
+    <div class="shortener-card">
+      <div class="shortener-row">
+        <input id="dash-url-input" class="shortener-input" type="url" placeholder="Paste long URL (https://...)" />
+        <button id="dash-shorten-btn" class="shortener-btn">Shorten</button>
+      </div>
+
+      <div id="dash-loader" class="shortener-loader">
+        <span class="shortener-spinner"></span>
+        <span>Creating short URL...</span>
+      </div>
+
+      <div id="dash-error" class="shortener-error"></div>
+
+      <div id="dash-output" class="shortener-output">
+        <div class="shortener-output-top">
+          <span class="shortener-output-label">Shortened URL</span>
+          <button id="dash-copy-btn" class="shortener-copy">Copy</button>
+        </div>
+        <a id="dash-short-link" class="shortener-link" href="#" target="_blank" rel="noopener noreferrer"></a>
+        <div id="dash-qr-wrap" class="shortener-qr">
+          <img id="dash-qr-img" alt="QR code for shortened URL" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-section fade-up">
+    <h2 class="cta-title">Ready to enter input?</h2>
+    <p class="cta-desc">Go to the second page and start exploring cryptography interactively.</p>
+    <a href="cipherlab.html" class="btn-hero primary" style="font-size:15px;padding:15px 40px">Open Input Page (Second) →</a>
+  </section>
+</div>
+
+<div class="container">
+  <footer>
+    <span>CipherLab · Dashboard (Main)</span>
+    <span>Input Page is Second</span>
+    <span>Built with vanilla JS · No libraries</span>
+  </footer>
+</div>
+
+<script>
+const lines = [
+  { delay: 300,  html: '<span class="t-label">dashboard.status </span><span class="t-val">→ main page active</span>' },
+  { delay: 900,  html: '<span class="t-label">input.page </span><span class="t-val">→ cipherlab.html (second)</span>' },
+  { delay: 1500, html: '<span class="t-label">algorithms </span><span class="t-val">→ Caesar · Vigenère · RSA · SHA-256</span>' },
+  { delay: 2100, html: '<span class="t-label">ready </span><span class="t-key">→ open input page to run encryption</span>' },
+  { delay: 2700, html: '<span class="t-label">$ </span><span class="t-cursor"></span>' },
+];
+
+const terminal = document.getElementById('terminal');
+lines.forEach(({ delay, html }) => {
+  setTimeout(() => {
+    const line = document.createElement('div');
+    line.className = 't-line';
+    line.innerHTML = html;
+    terminal.appendChild(line);
+  }, delay);
+});
+
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    document.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth' });
+  });
+});
+
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.style.animationPlayState = 'running';
+      observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.fade-up').forEach(el => {
+  el.style.animationPlayState = 'paused';
+  observer.observe(el);
+});
+
+// Mobile nav hamburger
+const dashNavToggle = document.getElementById('dash-nav-toggle');
+const dashNavLinks = document.getElementById('dash-nav-links');
+if (dashNavToggle && dashNavLinks) {
+  dashNavToggle.addEventListener('click', () => {
+    const isOpen = dashNavLinks.classList.toggle('open');
+    dashNavToggle.setAttribute('aria-expanded', String(isOpen));
+    dashNavToggle.textContent = isOpen ? '✕ Close' : '☰ Menu';
+  });
+
+  dashNavLinks.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', () => {
+      if (window.matchMedia('(max-width: 700px)').matches) {
+        dashNavLinks.classList.remove('open');
+        dashNavToggle.setAttribute('aria-expanded', 'false');
+        dashNavToggle.textContent = '☰ Menu';
+      }
+    });
+  });
+}
+
+// Embedded URL Shortener
+const dashUrlInput = document.getElementById('dash-url-input');
+const dashShortenBtn = document.getElementById('dash-shorten-btn');
+const dashLoader = document.getElementById('dash-loader');
+const dashError = document.getElementById('dash-error');
+const dashOutput = document.getElementById('dash-output');
+const dashShortLink = document.getElementById('dash-short-link');
+const dashCopyBtn = document.getElementById('dash-copy-btn');
+const dashQrWrap = document.getElementById('dash-qr-wrap');
+const dashQrImg = document.getElementById('dash-qr-img');
+
+let dashLatestShort = '';
+
+async function dashCopyText(value) {
+  if (!value) return false;
+  try {
+    await navigator.clipboard.writeText(value);
+    return true;
+  } catch {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = value;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
+function dashSetLoading(isLoading) {
+  dashLoader.style.display = isLoading ? 'flex' : 'none';
+  dashShortenBtn.disabled = isLoading;
+  dashShortenBtn.style.opacity = isLoading ? '0.7' : '1';
+}
+
+function dashShowError(msg) {
+  if (!msg) {
+    dashError.style.display = 'none';
+    dashError.textContent = '';
+    return;
+  }
+  dashError.style.display = 'block';
+  dashError.textContent = msg;
+}
+
+function dashHideOutput() {
+  dashOutput.style.display = 'none';
+  dashShortLink.textContent = '';
+  dashShortLink.href = '#';
+  dashQrWrap.style.display = 'none';
+  dashQrImg.removeAttribute('src');
+  dashLatestShort = '';
+}
+
+function dashNormalizeUrl(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function dashIsValidUrl(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'http:' || u.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+async function dashShortenUrl() {
+  dashShowError('');
+  dashHideOutput();
+
+  const url = dashNormalizeUrl(dashUrlInput.value);
+  dashUrlInput.value = url;
+
+  if (!url) {
+    dashShowError('Please enter a URL first.');
+    return;
+  }
+  if (!dashIsValidUrl(url)) {
+    dashShowError('Invalid URL. Please enter a valid http(s) link.');
+    return;
+  }
+
+  dashSetLoading(true);
+  try {
+    const response = await fetch(`https://is.gd/create.php?format=json&url=${encodeURIComponent(url)}`);
+    if (!response.ok) {
+      throw new Error(`API request failed with status ${response.status}`);
+    }
+    const data = await response.json();
+    if (!data.shorturl) {
+      throw new Error(data.errormessage || 'Shortening failed.');
+    }
+
+    dashLatestShort = data.shorturl;
+    dashOutput.style.display = 'block';
+    dashShortLink.textContent = data.shorturl;
+    dashShortLink.href = data.shorturl;
+
+    dashQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(data.shorturl)}`;
+    dashQrWrap.style.display = 'block';
+  } catch (err) {
+    try {
+      await fetch(`https://is.gd/create.php?format=json&url=${encodeURIComponent(url)}`, { mode: 'no-cors' });
+      dashShowError('CORS blocked readable response in no-cors mode. Please use normal network/browser access.');
+    } catch {
+      dashShowError(err?.message || 'Failed to shorten URL.');
+    }
+  } finally {
+    dashSetLoading(false);
+  }
+}
+
+dashShortenBtn.addEventListener('click', dashShortenUrl);
+dashUrlInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    dashShortenUrl();
+  }
+});
+
+dashCopyBtn.addEventListener('click', async () => {
+  if (!dashLatestShort) return;
+  const copied = await dashCopyText(dashLatestShort);
+  if (copied) {
+    const prev = dashCopyBtn.textContent;
+    dashCopyBtn.textContent = 'Copied!';
+    setTimeout(() => { dashCopyBtn.textContent = prev; }, 1000);
+  } else {
+    dashShowError('Clipboard access blocked.');
+  }
+});
+
+dashShortLink.addEventListener('click', async (e) => {
+  if (!dashLatestShort) return;
+  e.preventDefault();
+  const copied = await dashCopyText(dashLatestShort);
+  if (copied) {
+    const prev = dashCopyBtn.textContent;
+    dashCopyBtn.textContent = 'Copied!';
+    setTimeout(() => { dashCopyBtn.textContent = prev; }, 1000);
+  } else {
+    dashShowError('Clipboard access blocked.');
+  }
+});
+</script>
+</body>
+</html>

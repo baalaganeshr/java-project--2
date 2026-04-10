@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>URL Shortener — is.gd</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://api.fontshare.com/v2/css?f[]=clash-display@400,600,700&f[]=cabinet-grotesk@400,500,700,800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0e17;
+      --surface: #111827;
+      --border: #1e3a5f;
+      --accent: #00d4ff;
+      --accent2: #7c3aed;
+      --success: #10b981;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --mono: 'JetBrains Mono', monospace;
+      --display: 'Clash Display', sans-serif;
+      --body: 'Cabinet Grotesk', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--body);
+      overflow-x: hidden;
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(0, 212, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 212, 255, 0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      animation: drift 18s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes drift {
+      from { background-position: 0 0; }
+      to { background-position: 48px 48px; }
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: min(920px, 92vw);
+      margin: 48px auto;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+    }
+
+    h1 {
+      font-family: var(--display);
+      font-size: clamp(1.8rem, 3vw, 2.6rem);
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-bottom: 20px;
+      font-size: 1rem;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    input[type="url"] {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-family: var(--mono);
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    input[type="url"]:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-family: var(--mono);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all .2s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--accent2);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      background: #6d28d9;
+    }
+
+    .output-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #0f172a;
+      padding: 14px;
+      min-height: 80px;
+      display: none;
+    }
+
+    .output-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .output-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .copy-btn {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--muted);
+      padding: 6px 10px;
+      font-size: 11px;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .short-url {
+      color: var(--success);
+      font-family: var(--mono);
+      font-size: 15px;
+      word-break: break-all;
+      text-decoration: none;
+    }
+
+    .error {
+      margin-top: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #f87171;
+      display: none;
+    }
+
+    .loader-wrap {
+      margin-top: 6px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(0, 212, 255, 0.2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .qr-wrap {
+      margin-top: 14px;
+      display: none;
+    }
+
+    .qr-title {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      margin-bottom: 8px;
+    }
+
+    .qr-img {
+      width: 150px;
+      height: 150px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      padding: 6px;
+    }
+
+    .hint {
+      margin-top: 10px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .history-card {
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #0f172a;
+      padding: 14px;
+    }
+
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .history-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    .mini-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .history-list {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      max-height: 240px;
+      overflow: auto;
+    }
+
+    .history-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: rgba(17,24,39,0.75);
+    }
+
+    .history-item .long {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+
+    .history-item .short {
+      color: var(--success);
+      font-family: var(--mono);
+      font-size: 12px;
+      word-break: break-all;
+    }
+
+    .history-item .meta {
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .history-time {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10px;
+    }
+
+    .history-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    @media (max-width: 640px) {
+      .row { grid-template-columns: 1fr; }
+      button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+
+  <main class="container">
+    <section class="card">
+      <h1>URL Shortener</h1>
+      <p class="subtitle">Shorten long links instantly using the free is.gd API.</p>
+
+      <div class="row">
+        <input id="urlInput" type="url" placeholder="Paste a long URL (https://...)" />
+        <button id="shortenBtn" class="btn-primary">Shorten</button>
+      </div>
+
+      <div id="loader" class="loader-wrap">
+        <span class="spinner"></span>
+        <span>Shortening URL...</span>
+      </div>
+
+      <div id="errorBox" class="error"></div>
+
+      <div id="outputCard" class="output-card">
+        <div class="output-top">
+          <div class="output-label">Shortened URL</div>
+          <button id="copyBtn" class="copy-btn">Copy</button>
+        </div>
+        <a id="shortUrl" class="short-url" href="#" target="_blank" rel="noopener noreferrer"></a>
+
+        <div id="qrWrap" class="qr-wrap">
+          <div class="qr-title">QR Code</div>
+          <img id="qrImg" class="qr-img" alt="QR code for shortened URL" />
+        </div>
+      </div>
+
+      <p class="hint">No libraries. Pure HTML/CSS/JS.</p>
+
+      <section class="history-card">
+        <div class="history-top">
+          <div class="history-title">Recent Shortened URLs</div>
+          <button id="clearHistoryBtn" class="mini-btn">Clear History</button>
+        </div>
+        <ul id="historyList" class="history-list"></ul>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const urlInput = document.getElementById('urlInput');
+    const shortenBtn = document.getElementById('shortenBtn');
+    const loader = document.getElementById('loader');
+    const errorBox = document.getElementById('errorBox');
+    const outputCard = document.getElementById('outputCard');
+    const shortUrlEl = document.getElementById('shortUrl');
+    const copyBtn = document.getElementById('copyBtn');
+    const qrWrap = document.getElementById('qrWrap');
+    const qrImg = document.getElementById('qrImg');
+    const historyList = document.getElementById('historyList');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+    let latestShortUrl = '';
+    const HISTORY_KEY = 'urlShortener.history.v1';
+    const HISTORY_LIMIT = 20;
+
+    function setLoading(loading) {
+      loader.style.display = loading ? 'flex' : 'none';
+      shortenBtn.disabled = loading;
+      shortenBtn.style.opacity = loading ? '0.7' : '1';
+      shortenBtn.style.cursor = loading ? 'not-allowed' : 'pointer';
+    }
+
+    function showError(message) {
+      errorBox.style.display = 'block';
+      errorBox.textContent = message;
+    }
+
+    function clearError() {
+      errorBox.style.display = 'none';
+      errorBox.textContent = '';
+    }
+
+    function normalizeUrl(input) {
+      const raw = input.trim();
+      if (!raw) return raw;
+      if (/^https?:\/\//i.test(raw)) return raw;
+      return `https://${raw}`;
+    }
+
+    function loadHistory() {
+      try {
+        const data = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        return Array.isArray(data) ? data : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(history) {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, HISTORY_LIMIT)));
+    }
+
+    function addToHistory(longUrl, shortUrl) {
+      const history = loadHistory();
+      const filtered = history.filter(item => item.shortUrl !== shortUrl);
+      filtered.unshift({ longUrl, shortUrl, createdAt: Date.now() });
+      saveHistory(filtered);
+      renderHistory();
+    }
+
+    function formatTime(ts) {
+      try {
+        return new Date(ts).toLocaleString();
+      } catch {
+        return '';
+      }
+    }
+
+    function renderHistory() {
+      const history = loadHistory();
+      if (!history.length) {
+        historyList.innerHTML = '<li class="history-item"><div class="long">No shortened URLs yet.</div></li>';
+        return;
+      }
+
+      historyList.innerHTML = history.map((item, idx) => `
+        <li class="history-item">
+          <div class="long" title="${item.longUrl}">${item.longUrl}</div>
+          <a class="short" href="${item.shortUrl}" target="_blank" rel="noopener noreferrer">${item.shortUrl}</a>
+          <div class="meta">
+            <span class="history-time">${formatTime(item.createdAt)}</span>
+            <div class="history-actions">
+              <button class="mini-btn" data-copy="${idx}">Copy</button>
+              <button class="mini-btn" data-fill="${idx}">Use</button>
+            </div>
+          </div>
+        </li>
+      `).join('');
+
+      historyList.querySelectorAll('[data-copy]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const item = history[Number(btn.getAttribute('data-copy'))];
+          if (!item) return;
+          try {
+            await navigator.clipboard.writeText(item.shortUrl);
+            showError('');
+          } catch {
+            showError('Could not copy from history.');
+          }
+        });
+      });
+
+      historyList.querySelectorAll('[data-fill]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = history[Number(btn.getAttribute('data-fill'))];
+          if (!item) return;
+          urlInput.value = item.longUrl;
+          urlInput.focus();
+        });
+      });
+    }
+
+    function hideOutput() {
+      outputCard.style.display = 'none';
+      shortUrlEl.textContent = '';
+      shortUrlEl.href = '#';
+      qrWrap.style.display = 'none';
+      qrImg.removeAttribute('src');
+      latestShortUrl = '';
+    }
+
+    function showOutput(shortUrl) {
+      latestShortUrl = shortUrl;
+      outputCard.style.display = 'block';
+      shortUrlEl.textContent = shortUrl;
+      shortUrlEl.href = shortUrl;
+
+      qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(shortUrl)}`;
+      qrWrap.style.display = 'block';
+    }
+
+    function isValidHttpUrl(value) {
+      try {
+        const u = new URL(value);
+        return u.protocol === 'http:' || u.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    }
+
+    async function shortenUrl() {
+      clearError();
+      hideOutput();
+
+      const url = normalizeUrl(urlInput.value);
+      urlInput.value = url;
+      if (!url) {
+        showError('Please enter a URL first.');
+        return;
+      }
+
+      if (!isValidHttpUrl(url)) {
+        showError('Invalid URL. Please enter a valid http(s) link.');
+        return;
+      }
+
+      setLoading(true);
+
+      try {
+        const response = await fetch(`https://is.gd/create.php?format=json&url=${encodeURIComponent(url)}`);
+        if (!response.ok) {
+          throw new Error(`API request failed with status ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        if (data.shorturl) {
+          showOutput(data.shorturl);
+          addToHistory(url, data.shorturl);
+        } else {
+          throw new Error(data.errormessage || 'Shortening failed.');
+        }
+      } catch (err) {
+        try {
+          await fetch(`https://is.gd/create.php?format=json&url=${encodeURIComponent(url)}`, { mode: 'no-cors' });
+          showError('CORS restricted the response in no-cors mode (opaque response). Please run this page from a normal browser tab/network where is.gd JSON can be read.');
+        } catch {
+          showError(err?.message || 'Unable to shorten URL right now. Please try again.');
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    shortenBtn.addEventListener('click', shortenUrl);
+
+    urlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        shortenUrl();
+      }
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!latestShortUrl) return;
+      try {
+        await navigator.clipboard.writeText(latestShortUrl);
+        const old = copyBtn.textContent;
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => copyBtn.textContent = old, 1000);
+      } catch {
+        showError('Could not copy. Your browser may block clipboard access.');
+      }
+    });
+
+    clearHistoryBtn.addEventListener('click', () => {
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+    });
+
+    renderHistory();
+  </script>
+</body>
+</html>
